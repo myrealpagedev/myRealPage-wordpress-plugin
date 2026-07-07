@@ -29,8 +29,13 @@ class Proxy {
             'X-WordPress-Site: ' . ( isset( $_SERVER['HTTP_HOST'] ) ? $_SERVER['HTTP_HOST'] : '' ),
             'X-WordPress-Referer: ' . ( isset($_SERVER['HTTP_REFERER'] ) ? $_SERVER['HTTP_REFERER'] : '' ),
             "X-Real-IP: " . ( isset( $_SERVER["REMOTE_ADDR"] ) ? $_SERVER["REMOTE_ADDR"] : "-" ),
-            "X-WordPress-Theme: " . get_template()
+            "X-WordPress-Theme: " . get_template(),
+            "X-MRP-PHP-VERSION: " . PHP_VERSION,
+            "X-MRP-WP-VERSION: " . get_bloginfo('version'),
+            "X-MRP-PLUGIN-VERSION: " . ( defined('MRPIDX_PLUGIN_VERSION') ? MRPIDX_PLUGIN_VERSION : '' ),
+            "X-MRP-REQUEST-ID: " . uniqid("mrp", true)
         );
+        $this->addDiagnosticHeaders();
         // error_log( 'PROXY MRP INLINE ROOT: ' . $_SERVER['HTTP_MRPINLINEROOT'] );
         if( isset( $_SERVER['HTTP_MRPINLINEROOT'] ) ) {
 	        $this->defaultHeaders[] = 'MrpInlineRoot: ' . $_SERVER['HTTP_MRPINLINEROOT'];
@@ -44,6 +49,101 @@ class Proxy {
         if( isset( $_SERVER['HTTP_REFERER'] ) ) {
             $this->defaultHeaders[] = 'Referer: ' . $_SERVER['HTTP_REFERER'];
         }
+    }
+
+    /**
+     * Adds environment/diagnostic headers. Every value is guarded so a missing
+     * WordPress function or constant on older installs can never fatal.
+     */
+    private function addDiagnosticHeaders() {
+        if (function_exists('get_locale')) {
+            $this->defaultHeaders[] = "X-MRP-WP-LOCALE: " . get_locale();
+        }
+        if (function_exists('is_multisite')) {
+            $this->defaultHeaders[] = "X-MRP-WP-MULTISITE: " . (is_multisite() ? "true" : "false");
+        }
+        if (function_exists('home_url')) {
+            $this->defaultHeaders[] = "X-MRP-WP-HOME: " . home_url();
+        }
+        if (function_exists('get_stylesheet')) {
+            $this->defaultHeaders[] = "X-MRP-STYLESHEET: " . get_stylesheet();
+        }
+        if (function_exists('get_option')) {
+            $this->defaultHeaders[] = "X-MRP-DEBUG: " . (get_option("mrp_debug") ? "true" : "false");
+        }
+
+        $hosting = $this->detectHosting();
+        if ($hosting) {
+            $this->defaultHeaders[] = "X-MRP-HOSTING: " . $hosting;
+        }
+
+        $cachePlugins = $this->detectCachePlugins();
+        if ($cachePlugins) {
+            $this->defaultHeaders[] = "X-MRP-CACHE-PLUGIN: " . $cachePlugins;
+        }
+
+        if (isset($_SERVER['HTTP_USER_AGENT']) && $_SERVER['HTTP_USER_AGENT']) {
+            // strip CR/LF to prevent header injection into the upstream request
+            $ua = str_replace(array("\r", "\n"), '', $_SERVER['HTTP_USER_AGENT']);
+            $this->defaultHeaders[] = "X-MRP-UA: " . substr($ua, 0, 512);
+        }
+    }
+
+    /**
+     * @return string hosting provider name, or empty string if not detected
+     */
+    private function detectHosting() {
+        if (defined('WPE_APIKEY') || class_exists('WpeCommon', false)) {
+            return "wpengine";
+        }
+        if (defined('KINSTA_CACHE_ZONE')) {
+            return "kinsta";
+        }
+        if (defined('FLYWHEEL_CONFIG_DIR')) {
+            return "flywheel";
+        }
+        if (defined('PANTHEON_ENVIRONMENT')) {
+            return "pantheon";
+        }
+        if (defined('IS_PRESSABLE') && IS_PRESSABLE) {
+            return "pressable";
+        }
+        if (defined('VIP_GO_ENV') && VIP_GO_ENV) {
+            return "wpvip";
+        }
+        return "";
+    }
+
+    /**
+     * @return string comma-separated list of detected caching plugins, or empty string
+     */
+    private function detectCachePlugins() {
+        $detected = array();
+        if (defined('W3TC')) {
+            $detected[] = "w3tc";
+        }
+        if (defined('WPCACHEHOME')) {
+            $detected[] = "wp-super-cache";
+        }
+        if (defined('WP_ROCKET_VERSION')) {
+            $detected[] = "wp-rocket";
+        }
+        if (defined('LSCWP_V')) {
+            $detected[] = "litespeed-cache";
+        }
+        if (class_exists('WpFastestCache', false)) {
+            $detected[] = "wp-fastest-cache";
+        }
+        if (class_exists('Cache_Enabler', false)) {
+            $detected[] = "cache-enabler";
+        }
+        if (defined('WPHB_VERSION')) {
+            $detected[] = "hummingbird";
+        }
+        if (!$detected && defined('WP_CACHE') && WP_CACHE) {
+            $detected[] = "wp-cache-unknown";
+        }
+        return implode(",", $detected);
     }
 
     private function isSecure() {

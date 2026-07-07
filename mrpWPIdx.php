@@ -14,6 +14,12 @@ if (PHP_MAJOR_VERSION < 5 || (PHP_MAJOR_VERSION == 5 && PHP_MINOR_VERSION < 4)) 
     die('PHP Version 5.4 or above is required for this plugin.');
 }
 
+if (!defined('MRPIDX_PLUGIN_VERSION')) {
+    $mrpidx_plugin_data = get_file_data(__FILE__, array('Version' => 'Version'));
+    define('MRPIDX_PLUGIN_VERSION', $mrpidx_plugin_data['Version']);
+    unset($mrpidx_plugin_data);
+}
+
 if (!class_exists('MRPListing')) {
     class MRPListing {
         const DEBUG_PARAMETER = "__mrpdebug"; // use ?__mrpdebug=true
