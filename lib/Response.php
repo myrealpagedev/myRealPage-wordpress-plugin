@@ -27,6 +27,11 @@ class Response {
         $this->rawContent        = $body;
         $this->info              = $info;
         list($headers, $content) = explode("\r\n\r\n", $body, 2);
+        // behind an HTTPS proxy curl puts the proxy's "200 Connection established" block (and any
+        // 1xx or 407 blocks) ahead of the real response; the real headers are the last block
+        while (preg_match('#^HTTP/\d(\.\d)? \d{3}#', $content) && strpos($content, "\r\n\r\n") !== false) {
+            list($headers, $content) = explode("\r\n\r\n", $content, 2);
+        }
         $this->headers           = Client::parseHeaders(explode("\r\n", $headers));
         $this->cookies           = Client::parseCookies(explode("\r\n", $headers));
         $this->content           = $content;

@@ -40,9 +40,10 @@ class InlineClient {
             "X-MRP-TMPL: v2",
             "X-Real-IP: " . ( isset( $_SERVER["REMOTE_ADDR"] ) ? $_SERVER["REMOTE_ADDR"] : "-" ),
             //"X-MRP-Server-Debug: true",
-            "Cookie: " . $this->getCookieHeader(),
+            "Cookie: " . CookieFilter::buildCookieHeader(),
             "MrpOriginalURL: " . $current_url
         );
+        $this->headers = array_merge($this->headers, Diagnostics::headers());
 
         if( isset( $_SERVER["HTTP_LISTING_VIEWATTRS"] ) ) {
         	$this->headers[] = "Listing-ViewAttrs: " . $_SERVER["HTTP_LISTING_VIEWATTRS"];
@@ -517,36 +518,5 @@ class InlineClient {
         // error_log("Target MRP URL: " . $url );
 
         return $url;
-    }
-
-    private function getCookieHeader()
-    {
-        $cookie = "";
-
-        if ( function_exists('getallheaders') && getallheaders() && array_key_exists('Cookie', getallheaders())) {
-	        $this->logger->debug( 'RAW COOKIE HEADER 1: ' . getallheaders()['Cookie'] );
-        }
-        elseif( !function_exists('getallheaders') && array_key_exists('HTTP_Cookie', $_SERVER)) {
-        	$this->logger->debug( 'RAW COOKIE HEADE 2: ' . $_SERVER['HTTP_Cookie'] );
-        }
-
-        $this->logger->debug( '$_COOKIE: ' . print_r($_COOKIE,true) . " COUNT: " . count($_COOKIE) );
-
-        if (count($_COOKIE)) {
-            foreach ($_COOKIE as $name => $value) {
-            	$this->logger->debug( "COOKIE NAME: " . $name . " VALUE: " . $value );
-                if (is_array($value)) {
-                    continue;
-                }
-                if( $name == "mrptc" ) {
-                    $cookie .= "$name=".($value)."; ";
-                }
-                else {
-                    $cookie .= $name . "=" . urlencode($value) . "; ";
-                }
-            }
-        }
-
-        return $cookie;
     }
 }

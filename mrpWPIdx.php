@@ -3,7 +3,7 @@
 /**
  * Plugin Name: myRealPage IDX Listings
  * Description: Embeds myRealPage IDX and Listings solution into WordPress. Uses shortcodes. Create a post or page and use integrated shortcode button to launch myRealPage Listings Shortcode Wizard and generate a shortcode based on your choice of listing content, as well as functional and visual preferences.
- * Version: 0.9.86
+ * Version: 0.9.87
  * Author: myRealPage (support@myrealpage.com)
  * Author URI: https://myrealpage.com
  **/
@@ -98,7 +98,9 @@ if (!class_exists('MRPListing')) {
         {
             $files = array(
                 "lib/Context.php",
+                "lib/CookieFilter.php",
                 "lib/DBCache.php",
+                "lib/Diagnostics.php",
                 "lib/HttpClient.php",
                 "lib/InlineClient.php",
                 "lib/Logger.php",
@@ -1200,7 +1202,9 @@ if (!class_exists('MRPListing')) {
         public function updateConfig()
         {
         	// fetch the file
-            $client = new \MRPIDX\HTTP\Client( "http://" . MRPIDX\InlineClient::SERVER . self::CONFIG_LOCATION);
+            // the hourly config fetch doubles as a per-install usage ping via the diagnostic headers
+            $client = new \MRPIDX\HTTP\Client( "https://" . MRPIDX\InlineClient::SERVER . self::CONFIG_LOCATION,
+                array("headers" => \MRPIDX\Diagnostics::headers()));
             $client->makeRequest();
             $response = $client->getResponse();
 
