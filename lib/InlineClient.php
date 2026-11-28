@@ -50,9 +50,8 @@ class InlineClient {
         }
 
         if( isset( $_SERVER["HTTP_X_MRP_AUTO_SOLD"] ) ) {
-	        $this->headers += array(
-	        	"X-MRP-AUTO-SOLD: " . $_SERVER["HTTP_X_MRP_AUTO_SOLD"]
-	        );
+	        // append: a += array union would drop it, its key 0 is already taken
+	        $this->headers[] = "X-MRP-AUTO-SOLD: " . $_SERVER["HTTP_X_MRP_AUTO_SOLD"];
         }
 
         // figure out our extension
