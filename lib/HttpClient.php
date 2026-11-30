@@ -225,6 +225,23 @@ class Client
         return isset($array[$name]) ? $array[$name] : $default;
     }
 
+    // HTTP header names are case-insensitive and upstream may send them in any case
+    // (h2 and some proxies lowercase them), so normalize to the names this plugin looks up:
+    // "content-type" => "Content-Type", "set-cookie" => "Set-Cookie", ...
+    public static function canonicalHeaderName($name)
+    {
+        $lower = strtolower(trim($name));
+        $known = array(
+            'etag'                  => 'ETag',
+            'x-mrp-listing-content' => 'X-MRP-LISTING-CONTENT',
+        );
+        if (isset($known[$lower])) {
+            return $known[$lower];
+        }
+        // not ucwords($lower, '-'): the delimiter argument needs PHP 5.4.32+
+        return implode('-', array_map('ucfirst', explode('-', $lower)));
+    }
+
     // note that this does not support multiple headers with the same
     // name!
     public static function parseHeaders($headers)
@@ -235,7 +252,7 @@ class Client
 	        	continue;
         	}
             list($name, $value) = explode(':', $header, 2);
-            $ret[$name] = $value;
+            $ret[self::canonicalHeaderName($name)] = $value;
         }
         return $ret;
     }
@@ -248,7 +265,7 @@ class Client
 	        	continue;
         	}
             list($name, $value) = explode(':', $header, 2);
-            if( $name == "Set-Cookie" ) {
+            if( self::canonicalHeaderName($name) == "Set-Cookie" ) {
 	            $ret[] = $value;
             }
         }
