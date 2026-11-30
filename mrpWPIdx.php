@@ -3,7 +3,7 @@
 /**
  * Plugin Name: myRealPage IDX Listings
  * Description: Embeds myRealPage IDX and Listings solution into WordPress. Uses shortcodes. Create a post or page and use integrated shortcode button to launch myRealPage Listings Shortcode Wizard and generate a shortcode based on your choice of listing content, as well as functional and visual preferences.
- * Version: 0.9.87
+ * Version: 0.9.88
  * Author: myRealPage (support@myrealpage.com)
  * Author URI: https://myrealpage.com
  **/
@@ -378,7 +378,7 @@ if (!class_exists('MRPListing')) {
             }
             return $desc;
         }
-		
+
 		public function changeYoastTitle($title) {
 	        $regex = isset($this->config["replaceable_titles"]) ? $this->config["replaceable_titles"] : "";
 			// should we really only care about the synthetic pages anyways??
@@ -409,7 +409,7 @@ if (!class_exists('MRPListing')) {
 			if( stristr( $link, '/SearchResults.form' ) ) {
 				$link = str_ireplace( '/SearchResults.form', '/', $link );
 			}
-			
+
             return $link;
         }
 
@@ -506,11 +506,11 @@ if (!class_exists('MRPListing')) {
 			if( empty($initAttrsArray) ) {
 				return $attrs;
 			}
-			
+
 			$permAttrs = isset($attrs["perm_attr"]) ? $attrs["perm_attr"] : "" ;
-			
+
 			$initAttrsOut = [];
-			
+
 			foreach( $initAttrsArray as $attr ) {
 				if( strpos( $attr, "ibf_" ) == 0 ) {
 					if( !empty($permAttrs) ) {
@@ -525,10 +525,10 @@ if (!class_exists('MRPListing')) {
 			// error_log( "To fix init_attr " . print_r($initAttrsArray,true));
 			// error_log( "new init attr " . join(",", $initAttrsOut ) );
 			// error_log( "new perm attr " . $permAttrs );
-			
+
 			$attrs["init_attr"] = join(",", $initAttrsOut );
 			$attrs["perm_attr"] = $permAttrs;
-			
+
 			return $attrs;
 		}
 
@@ -762,7 +762,7 @@ if (!class_exists('MRPListing')) {
                     }
                 }
             }
-            
+
             $this->logger->debug( "page_by_slug: " . print_r( $page_by_slug, true ) );
             // error_log( "page_by_slug: " . print_r( $page_by_slug, true ) );
 
