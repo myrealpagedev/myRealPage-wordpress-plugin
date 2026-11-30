@@ -97,6 +97,7 @@ if (!class_exists('MRPListing')) {
         private function loadRequired()
         {
             $files = array(
+                "lib/ClientIp.php",
                 "lib/Context.php",
                 "lib/CookieFilter.php",
                 "lib/DBCache.php",

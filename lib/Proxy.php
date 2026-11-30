@@ -28,7 +28,7 @@ class Proxy {
             "MrpInlineSecure: ". ($this->isSecure() ? "true": "false"),
             'X-WordPress-Site: ' . ( isset( $_SERVER['HTTP_HOST'] ) ? $_SERVER['HTTP_HOST'] : '' ),
             'X-WordPress-Referer: ' . ( isset($_SERVER['HTTP_REFERER'] ) ? $_SERVER['HTTP_REFERER'] : '' ),
-            "X-Real-IP: " . ( isset( $_SERVER["REMOTE_ADDR"] ) ? $_SERVER["REMOTE_ADDR"] : "-" ),
+            "X-Real-IP: " . ClientIp::get(),
             "X-WordPress-Theme: " . get_template()
         );
         $this->defaultHeaders = array_merge($this->defaultHeaders, Diagnostics::headers());

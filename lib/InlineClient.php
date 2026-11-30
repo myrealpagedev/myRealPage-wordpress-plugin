@@ -38,7 +38,7 @@ class InlineClient {
             "X-WordPress-Referer: " . ( isset( $_SERVER["HTTP_REFERER"] ) ? $_SERVER["HTTP_REFERER"] : "" ),
             "X-WordPress-Theme: " . get_template(),
             "X-MRP-TMPL: v2",
-            "X-Real-IP: " . ( isset( $_SERVER["REMOTE_ADDR"] ) ? $_SERVER["REMOTE_ADDR"] : "-" ),
+            "X-Real-IP: " . ClientIp::get(),
             //"X-MRP-Server-Debug: true",
             "Cookie: " . CookieFilter::buildCookieHeader(),
             "MrpOriginalURL: " . $current_url
