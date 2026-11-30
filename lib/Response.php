@@ -79,6 +79,7 @@ class Response {
     }
 
     public function hasHeader($name) {
+        $name = Client::canonicalHeaderName($name);
         return isset($this->headers[$name]) && strlen(trim($this->headers[$name]));
     }
 
@@ -91,11 +92,11 @@ class Response {
     }
 
     public function getHeader($name) {
-        return Client::getWithDefault($this->headers, $name);
+        return Client::getWithDefault($this->headers, Client::canonicalHeaderName($name));
     }
 
     public function setHeader($name, $value) {
-        $this->headers[$name] = $value;
+        $this->headers[Client::canonicalHeaderName($name)] = $value;
         return $this;
     }
 }
