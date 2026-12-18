@@ -54,6 +54,14 @@ class InlineClient {
 	        $this->headers[] = "X-MRP-AUTO-SOLD: " . $_SERVER["HTTP_X_MRP_AUTO_SOLD"];
         }
 
+        // the browser's own Origin and Sec-Fetch-Site, for the server's cross-site request checks
+        if( isset( $_SERVER["HTTP_ORIGIN"] ) ) {
+            $this->headers[] = "Origin: " . $_SERVER["HTTP_ORIGIN"];
+        }
+        if( isset( $_SERVER["HTTP_SEC_FETCH_SITE"] ) ) {
+            $this->headers[] = "Sec-Fetch-Site: " . $_SERVER["HTTP_SEC_FETCH_SITE"];
+        }
+
         // figure out our extension
         $extension = $context->get("extension");
         if ($extension != '' && substr($extension, 0, 4) == 'wps/') {

@@ -45,6 +45,13 @@ class Proxy {
         if( isset( $_SERVER['HTTP_REFERER'] ) ) {
             $this->defaultHeaders[] = 'Referer: ' . $_SERVER['HTTP_REFERER'];
         }
+        // the browser's own Origin and Sec-Fetch-Site, for the server's cross-site request checks
+        if( isset( $_SERVER['HTTP_ORIGIN'] ) ) {
+            $this->defaultHeaders[] = 'Origin: ' . $_SERVER['HTTP_ORIGIN'];
+        }
+        if( isset( $_SERVER['HTTP_SEC_FETCH_SITE'] ) ) {
+            $this->defaultHeaders[] = 'Sec-Fetch-Site: ' . $_SERVER['HTTP_SEC_FETCH_SITE'];
+        }
     }
 
     private function isSecure() {
