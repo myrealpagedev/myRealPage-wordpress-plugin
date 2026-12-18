@@ -3,10 +3,13 @@
 namespace MRPIDX;
 
 /**
- * Class ClientIp - the visitor's address sent to MRP as X-Real-IP. A site behind Cloudflare sees
- * Cloudflare's edge in REMOTE_ADDR and the visitor in the CF-Connecting-IP header; the header is
- * trusted only when REMOTE_ADDR is one of Cloudflare's own ranges, since anyone reaching the site
- * directly could send it.
+ * Class ClientIp - the visitor's address sent to MRP as X-Real-IP. Behind a proxy REMOTE_ADDR is the
+ * proxy, and the visitor is in a header the proxy adds: CF-Connecting-IP from Cloudflare,
+ * X-Forwarded-For (or X-Real-IP) from a hosting proxy or load balancer. Anyone reaching the site
+ * directly could send those headers, so they are read only when REMOTE_ADDR is a trusted proxy:
+ * one of Cloudflare's ranges, a private or loopback address (the host's own proxy), or a range the
+ * site declares - MRP_TRUSTED_PROXIES in wp-config.php (comma separated addresses or CIDR ranges)
+ * or the mrp_trusted_proxies filter - for a proxy on a public address.
  */
 class ClientIp {
 
@@ -22,32 +25,132 @@ class ClientIp {
     );
 
     /**
-     * Returns REMOTE_ADDR, or the visitor's address from CF-Connecting-IP when the request came
-     * through Cloudflare's edge; "-" when there is none.
+     * Private, loopback, link-local and carrier-grade NAT ranges: a request from one of these came
+     * through a proxy on the host's own network.
+     */
+    private static $privateRanges = array(
+        '10.0.0.0/8', '172.16.0.0/12', '192.168.0.0/16', '127.0.0.0/8', '169.254.0.0/16', '100.64.0.0/10',
+        '::1/128', 'fc00::/7', 'fe80::/10',
+    );
+
+    /**
+     * Returns the visitor's address: REMOTE_ADDR, or when that is a trusted proxy, the nearest
+     * address in the forwarding chain that is not one; "-" when there is no REMOTE_ADDR.
      */
     public static function get() {
         $remoteAddr = isset( $_SERVER["REMOTE_ADDR"] ) ? trim( $_SERVER["REMOTE_ADDR"] ) : "";
         if( $remoteAddr === "" ) {
             return "-";
         }
-        if( isset( $_SERVER["HTTP_CF_CONNECTING_IP"] ) && self::isCloudflareEdge( $remoteAddr ) ) {
+        $ranges = array_merge( self::$cloudflareRanges, self::$privateRanges, self::declaredRanges() );
+
+        // each proxy appends the address it received the request from, so walk from our end and
+        // stop at the first hop that is not a trusted proxy: anything further left is unverified
+        $hops = self::forwardedFor();
+        $hops[] = $remoteAddr;
+        $outermost = null;
+        for( $i = count( $hops ) - 1; $i >= 0; $i-- ) {
+            $hop = self::normalize( $hops[$i] );
+            if( $hop === false ) {
+                break;
+            }
+            if( !self::inRanges( $hop, $ranges ) ) {
+                return self::viaCloudflare( $outermost, $hop );
+            }
+            $outermost = $hop;
+        }
+        if( $outermost === null ) {
+            return $remoteAddr;
+        }
+        return self::viaCloudflare( $outermost, $outermost );
+    }
+
+    /**
+     * The address Cloudflare reports in CF-Connecting-IP when $proxy, the outermost trusted hop,
+     * is a Cloudflare edge; $default otherwise.
+     */
+    private static function viaCloudflare( $proxy, $default ) {
+        if( $proxy !== null && isset( $_SERVER["HTTP_CF_CONNECTING_IP"] ) && self::isCloudflareEdge( $proxy ) ) {
             $connectingIp = trim( $_SERVER["HTTP_CF_CONNECTING_IP"] );
             if( filter_var( $connectingIp, FILTER_VALIDATE_IP ) !== false ) {
                 return $connectingIp;
             }
         }
-        return $remoteAddr;
+        return $default;
+    }
+
+    /**
+     * The entries of X-Forwarded-For, or of X-Real-IP when a proxy sends only that.
+     */
+    private static function forwardedFor() {
+        foreach( array( "HTTP_X_FORWARDED_FOR", "HTTP_X_REAL_IP" ) as $name ) {
+            if( isset( $_SERVER[$name] ) && trim( $_SERVER[$name] ) !== "" ) {
+                return explode( ',', $_SERVER[$name] );
+            }
+        }
+        return array();
+    }
+
+    /**
+     * Returns $ip as a plain address - without a port, brackets or the IPv4-mapped IPv6 prefix -
+     * or false when it is not an address.
+     */
+    private static function normalize( $ip ) {
+        $ip = trim( $ip );
+        if( preg_match( '/^\[([^\]]+)\](:\d+)?$/', $ip, $matches ) ) {
+            $ip = $matches[1];
+        }
+        else if( preg_match( '/^(\d+\.\d+\.\d+\.\d+):\d+$/', $ip, $matches ) ) {
+            $ip = $matches[1];
+        }
+        if( stripos( $ip, '::ffff:' ) === 0 && filter_var( substr( $ip, 7 ), FILTER_VALIDATE_IP, FILTER_FLAG_IPV4 ) !== false ) {
+            $ip = substr( $ip, 7 );
+        }
+        return filter_var( $ip, FILTER_VALIDATE_IP ) !== false ? $ip : false;
+    }
+
+    /**
+     * The proxy addresses and CIDR ranges the site declares, valid ones only.
+     */
+    private static function declaredRanges() {
+        $declared = defined( 'MRP_TRUSTED_PROXIES' ) ? explode( ',', (string)MRP_TRUSTED_PROXIES ) : array();
+        if( function_exists( 'apply_filters' ) ) {
+            $declared = apply_filters( 'mrp_trusted_proxies', $declared );
+        }
+        $ranges = array();
+        foreach( is_array( $declared ) ? $declared : array() as $range ) {
+            $parts = is_string( $range ) ? explode( '/', trim( $range ) ) : array();
+            if( count( $parts ) < 1 || count( $parts ) > 2 || filter_var( $parts[0], FILTER_VALIDATE_IP ) === false ) {
+                continue;
+            }
+            $max = strlen( inet_pton( $parts[0] ) ) * 8;
+            if( !isset( $parts[1] ) ) {
+                $parts[1] = $max;
+            }
+            else if( !ctype_digit( $parts[1] ) || (int)$parts[1] > $max ) {
+                continue;
+            }
+            $ranges[] = $parts[0] . '/' . $parts[1];
+        }
+        return $ranges;
     }
 
     /**
      * True when $ip is in one of Cloudflare's edge ranges.
      */
     public static function isCloudflareEdge( $ip ) {
+        return self::inRanges( $ip, self::$cloudflareRanges );
+    }
+
+    /**
+     * True when $ip is in one of the CIDR $ranges.
+     */
+    private static function inRanges( $ip, $ranges ) {
         $address = @inet_pton( $ip );
         if( $address === false ) {
             return false;
         }
-        foreach( self::$cloudflareRanges as $range ) {
+        foreach( $ranges as $range ) {
             if( self::inRange( $address, $range ) ) {
                 return true;
             }
@@ -70,7 +173,7 @@ class ClientIp {
             return false;
         }
         $rest = $bits % 8;
-        if( $rest === 0 ) {
+        if( $rest === 0 || $bytes >= strlen( $address ) ) {
             return true;
         }
         $mask = ( 0xff << ( 8 - $rest ) ) & 0xff;
