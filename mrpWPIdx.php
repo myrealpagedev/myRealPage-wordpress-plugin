@@ -52,6 +52,9 @@ if (!class_exists('MRPListing')) {
 
         private $synthetic_page = null;
 
+        // output buffering level before the buffer started for a proxied request, null when not started
+        private $proxyBufferLevel = null;
+
         public function __construct()
         {
             $this->loadRequired();
@@ -172,6 +175,12 @@ if (!class_exists('MRPListing')) {
 
             // method that handles direct proxying
             add_action('parse_request', array(&$this, 'directProxy')); // 1
+            // hold back anything printed before the proxy runs (a PHP notice from WordPress, the
+            // theme or another plugin with display_errors on), or the proxy could not send headers
+            if ($this->proxyBufferLevel === null && isset($_SERVER['REQUEST_URI']) && $this->isDirectProxyRequest($_SERVER['REQUEST_URI'])) {
+                $this->proxyBufferLevel = ob_get_level();
+                ob_start();
+            }
 
             // generates saved values.
             add_action('wp', array(&$this, 'replacedWP'));
@@ -1008,18 +1017,32 @@ if (!class_exists('MRPListing')) {
             }
         }
 
+        /**
+         * True when directProxy() answers the request itself, with the upstream response.
+         */
+        private function isDirectProxyRequest($requestUri)
+        {
+            if( preg_match( '/^\/wps\/evow\//', $requestUri ) ) {
+	            return false;
+            }
+            return (bool)preg_match('/^(\/wps\/|\/mrp\-js\-listings\/|\/gmform15\/|\/recip\-[0-9]+\/idx\.search)/', $requestUri);
+        }
+
         public function directProxy($wp)
         {
             // get current request URI and determine if we need to proxy it
             $requestUri = $_SERVER['REQUEST_URI'];
 
-            if( preg_match( '/^\/wps\/evow\//', $requestUri ) ) {
-	            return;
+            // no proxying to do, so we're done
+            if (!$this->isDirectProxyRequest($requestUri)) {
+                return;
             }
 
-            // no proxying to do, so we're done
-            if (!preg_match('/^(\/wps\/|\/mrp\-js\-listings\/|\/gmform15\/|\/recip\-[0-9]+\/idx\.search)/', $requestUri)) {
-                return;
+            // drop what was printed since the plugin loaded: it is not part of the proxied response
+            if ($this->proxyBufferLevel !== null) {
+                while (ob_get_level() > $this->proxyBufferLevel) {
+                    ob_end_clean();
+                }
             }
 
             // error_log( "INLINE ROOT IN PROXY: " . $_SERVER['HTTP_MRPINLINEROOT'] );
