@@ -431,7 +431,7 @@ class InlineClient {
 
     }
 
-    public function proxy($uri, $postParams = array(), $cache)
+    public function proxy($uri, $postParams, $cache)
     {
         $proxy = new Proxy($this->context, $this->logger, $cache);
         $proxy->doProxy($uri, $postParams);

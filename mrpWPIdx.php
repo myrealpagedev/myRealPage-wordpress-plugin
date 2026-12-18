@@ -813,7 +813,7 @@ if (!class_exists('MRPListing')) {
                 // @todo: necessary? if the permalink structure needs it, add a trailingslash
                 $permalinkStructure = get_option("permalink_structure");
                 if ($permalinkStructure && substr($permalinkStructure, -1) == "/") {
-                    $pagename = trailingslashit($pagename);
+                    $pagename = trailingslashit((string)$pagename);
                 }
 
                 set_query_var('extension', $extension);
