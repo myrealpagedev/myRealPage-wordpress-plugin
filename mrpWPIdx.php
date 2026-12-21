@@ -1040,8 +1040,8 @@ if (!class_exists('MRPListing')) {
 
             // drop what was printed since the plugin loaded: it is not part of the proxied response
             if ($this->proxyBufferLevel !== null) {
-                while (ob_get_level() > $this->proxyBufferLevel) {
-                    ob_end_clean();
+                // a buffer that cannot be removed (another plugin's) stays, and ends the loop
+                while (ob_get_level() > $this->proxyBufferLevel && @ob_end_clean()) {
                 }
             }
 
