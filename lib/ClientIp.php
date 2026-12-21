@@ -80,15 +80,33 @@ class ClientIp {
     }
 
     /**
-     * The entries of X-Forwarded-For, or of X-Real-IP when a proxy sends only that.
+     * The entries of X-Forwarded-For, or of X-Real-IP when a proxy sends only that. A proxy that
+     * sets one of the two passes the other on as the visitor sent it, and nothing says which one
+     * the proxy set. So with both, X-Real-IP has to be the last entry of X-Forwarded-For (what a
+     * proxy setting both writes); when it is not, neither is believed and REMOTE_ADDR stands.
      */
     private static function forwardedFor() {
-        foreach( array( "HTTP_X_FORWARDED_FOR", "HTTP_X_REAL_IP" ) as $name ) {
-            if( isset( $_SERVER[$name] ) && trim( $_SERVER[$name] ) !== "" ) {
-                return explode( ',', $_SERVER[$name] );
+        $forwardedFor = self::header( "HTTP_X_FORWARDED_FOR" );
+        $realIp = self::header( "HTTP_X_REAL_IP" );
+        if( $forwardedFor === null ) {
+            return $realIp === null ? array() : explode( ',', $realIp );
+        }
+        $hops = explode( ',', $forwardedFor );
+        if( $realIp !== null ) {
+            $last = self::normalize( $hops[count( $hops ) - 1] );
+            if( $last === false || $last !== self::normalize( $realIp ) ) {
+                return array();
             }
         }
-        return array();
+        return $hops;
+    }
+
+    /**
+     * The trimmed value of a request header ($_SERVER name), null when absent or empty.
+     */
+    private static function header( $name ) {
+        $value = isset( $_SERVER[$name] ) ? trim( $_SERVER[$name] ) : "";
+        return $value === "" ? null : $value;
     }
 
     /**
