@@ -46,7 +46,7 @@ class ClientIp {
 
         // each proxy appends the address it received the request from, so walk from our end and
         // stop at the first hop that is not a trusted proxy: anything further left is unverified
-        $hops = self::forwardedFor();
+        $hops = self::forwardedFor( $ranges );
         $hops[] = $remoteAddr;
         $outermost = null;
         for( $i = count( $hops ) - 1; $i >= 0; $i-- ) {
@@ -82,23 +82,35 @@ class ClientIp {
     /**
      * The entries of X-Forwarded-For, or of X-Real-IP when a proxy sends only that. A proxy that
      * sets one of the two passes the other on as the visitor sent it, and nothing says which one
-     * the proxy set. So with both, X-Real-IP has to be the last entry of X-Forwarded-For (what a
-     * proxy setting both writes); when it is not, neither is believed and REMOTE_ADDR stands.
+     * the proxy set. So with both, X-Real-IP has to be an entry of X-Forwarded-For with only
+     * trusted proxies ($ranges) to its right: a proxy setting both writes it last, and proxies
+     * after it (Varnish behind nginx) append their own addresses. When it is not, neither header
+     * is believed and REMOTE_ADDR stands.
      */
-    private static function forwardedFor() {
+    private static function forwardedFor( $ranges ) {
         $forwardedFor = self::header( "HTTP_X_FORWARDED_FOR" );
         $realIp = self::header( "HTTP_X_REAL_IP" );
         if( $forwardedFor === null ) {
             return $realIp === null ? array() : explode( ',', $realIp );
         }
         $hops = explode( ',', $forwardedFor );
-        if( $realIp !== null ) {
-            $last = self::normalize( $hops[count( $hops ) - 1] );
-            if( $last === false || $last !== self::normalize( $realIp ) ) {
-                return array();
+        if( $realIp === null ) {
+            return $hops;
+        }
+        $realIp = self::normalize( $realIp );
+        for( $i = count( $hops ) - 1; $i >= 0; $i-- ) {
+            $hop = self::normalize( $hops[$i] );
+            if( $hop === false ) {
+                break;
+            }
+            if( $hop === $realIp ) {
+                return $hops;
+            }
+            if( !self::inRanges( $hop, $ranges ) ) {
+                break;
             }
         }
-        return $hops;
+        return array();
     }
 
     /**

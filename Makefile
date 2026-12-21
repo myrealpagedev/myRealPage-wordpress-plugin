@@ -23,3 +23,6 @@ package:
 	git archive -o mrp-wordpress-plugin.zip -9 HEAD
 
 
+
+test:
+	php tests/ClientIpTest.php
