@@ -54,12 +54,17 @@ class InlineClient {
 	        $this->headers[] = "X-MRP-AUTO-SOLD: " . $_SERVER["HTTP_X_MRP_AUTO_SOLD"];
         }
 
-        // the browser's own Origin and Sec-Fetch-Site, for the server's cross-site request checks
-        if( isset( $_SERVER["HTTP_ORIGIN"] ) ) {
-            $this->headers[] = "Origin: " . $_SERVER["HTTP_ORIGIN"];
-        }
+        // the browser's own account of the request, for the server's cross-site request checks.
+        // Origin goes only with Sec-Fetch-Site: alone (an http site, Safari before 16.4) the server
+        // compares it with its own host, and the WordPress site's origin never matches
         if( isset( $_SERVER["HTTP_SEC_FETCH_SITE"] ) ) {
             $this->headers[] = "Sec-Fetch-Site: " . $_SERVER["HTTP_SEC_FETCH_SITE"];
+            if( isset( $_SERVER["HTTP_SEC_FETCH_MODE"] ) ) {
+                $this->headers[] = "Sec-Fetch-Mode: " . $_SERVER["HTTP_SEC_FETCH_MODE"];
+            }
+            if( isset( $_SERVER["HTTP_ORIGIN"] ) ) {
+                $this->headers[] = "Origin: " . $_SERVER["HTTP_ORIGIN"];
+            }
         }
 
         // figure out our extension
