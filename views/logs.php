@@ -9,6 +9,7 @@ if (!isset($logs) || !count($logs)) {
 foreach ($logs as $entry) {
     extract(get_object_vars($entry));
     echo("ENTRY: $id $level $created\n");
-    echo($message . "\n\n");
+    // messages hold what visitors sent (Referer and other request headers)
+    echo(esc_html($message) . "\n\n");
 }
 echo("</pre>");
