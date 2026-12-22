@@ -1,0 +1,112 @@
+/* The plugin's settings page. Everything else on it is WordPress's own admin styling. */
+.mrp-settings {
+	max-width: 960px;
+}
+.mrp-settings .wp-header-end {
+	margin: 0;
+	border: 0;
+	visibility: hidden;
+}
+.mrp-settings-version {
+	margin-left: 6px;
+	padding: 3px 8px;
+	border-radius: 10px;
+	background: #dcdcde;
+	color: #50575e;
+	font-size: 12px;
+	font-weight: 400;
+	line-height: 1.4;
+	vertical-align: middle;
+	white-space: nowrap;
+}
+.mrp-cards {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 16px;
+	margin-top: 16px;
+}
+.mrp-card {
+	box-sizing: border-box;
+	flex: 1 1 340px;
+	min-width: 0;
+	padding: 20px 24px 24px;
+	border: 1px solid #dcdcde;
+	border-radius: 4px;
+	background: #fff;
+	box-shadow: 0 1px 2px rgba(0, 0, 0, .04);
+}
+.mrp-card-wide {
+	flex-basis: 100%;
+}
+.mrp-card h2 {
+	margin: 0;
+	font-size: 15px;
+	font-weight: 600;
+	line-height: 1.4;
+}
+.mrp-card h2 label {
+	cursor: inherit;
+}
+.mrp-card p {
+	margin: 4px 0 16px;
+	color: #50575e;
+}
+.mrp-card-row {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px;
+}
+/* WordPress gives its fields and buttons margins of their own, different ones in each version */
+.mrp-settings .mrp-card .mrp-card-row > *,
+.mrp-settings .mrp-card .button {
+	margin: 0;
+}
+.mrp-card-row > input[type="text"] {
+	flex: 0 1 420px;
+	min-width: 0;
+}
+.mrp-card dl {
+	display: flex;
+	flex-wrap: wrap;
+	margin: 0 0 16px;
+}
+.mrp-card dt {
+	flex: 0 0 110px;
+	margin: 0 0 6px;
+	color: #50575e;
+}
+.mrp-card dd {
+	flex: 1 0 calc(100% - 110px);
+	margin: 0 0 6px;
+	font-weight: 600;
+}
+.mrp-card details {
+	margin-top: 16px;
+}
+.mrp-card summary {
+	cursor: pointer;
+	color: #50575e;
+}
+.mrp-card h3 {
+	margin: 16px 0 8px;
+	font-size: 13px;
+}
+.mrp-card ul {
+	margin: 0;
+}
+.mrp-card li {
+	margin: 0 0 4px;
+}
+.mrp-card code,
+.mrp-card pre {
+	font-size: 12px;
+	white-space: pre-wrap;
+	word-wrap: break-word;
+	overflow-wrap: anywhere;
+}
+.mrp-card pre {
+	margin: 0;
+	padding: 8px;
+	background: #f6f7f7;
+}

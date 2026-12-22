@@ -55,6 +55,17 @@ if (!class_exists('MRPListing')) {
         // output buffering level before the buffer started for a proxied request, null when not started
         private $proxyBufferLevel = null;
 
+        // what the settings page says after an action: mrp_notice => array(type, text)
+        private $settingsNotices = array(
+            "saved"           => array("success", "Settings saved."),
+            "config_updated"  => array("success", "Listings configuration updated."),
+            "config_current"  => array("success", "Listings configuration is already up to date."),
+            "config_failed"   => array("error", "The listings configuration could not be downloaded from myRealPage. Please try again in a few minutes."),
+            "cache_cleared"   => array("success", "Cache cleared."),
+            "logs_cleared"    => array("success", "Logs cleared."),
+            "debug_off"       => array("success", "Debug logging turned off.")
+        );
+
         public function __construct()
         {
             $this->loadRequired();
@@ -274,7 +285,8 @@ if (!class_exists('MRPListing')) {
 
         public function addMenu()
         {
-            add_options_page('mrpWPIdx', 'myRealPage Plugin', 'manage_options', __FILE__, array(&$this, 'optionsPage'));
+            $page = add_options_page('myRealPage Listings', 'myRealPage Plugin', 'manage_options', __FILE__, array(&$this, 'optionsPage'));
+            add_action('load-' . $page, array(&$this, 'settingsPageLoad'));
         }
 
         /**
@@ -1082,50 +1094,99 @@ if (!class_exists('MRPListing')) {
         }
 
         /**
-         * Ouputs HTML and handles form processing on options page within the WP admin.
+         * Runs before the settings page prints anything: does what a form on it asks for and
+         * redirects back with a notice, so that a reload does not repeat the action.
+         **/
+        public function settingsPageLoad()
+        {
+            if (isset($_GET['mrp_action']) && $_GET['mrp_action'] === 'download_logs') {
+                check_admin_referer('mrp_download_logs');
+                $this->downloadLogs();
+            }
+
+            if (isset($_POST['mrp_action']) && is_string($_POST['mrp_action'])) {
+                check_admin_referer('mrp_' . $_POST['mrp_action']);
+                $notice = $this->settingsAction($_POST['mrp_action']);
+                wp_safe_redirect(add_query_arg('mrp_notice', $notice, $this->settingsUrl()));
+                exit;
+            }
+
+            wp_enqueue_style('mrp-settings', plugins_url('css/settings.css', __FILE__), array(), MRPIDX_PLUGIN_VERSION);
+            add_filter('removable_query_args', array(&$this, 'removableQueryArgs'));
+        }
+
+        /**
+         * @return string key of the notice to show, see $settingsNotices
+         */
+        private function settingsAction($action)
+        {
+            switch ($action) {
+                case 'save':
+                    $key = isset($_POST[self::GOOGLE_MAP_API_KEY]) ? wp_unslash($_POST[self::GOOGLE_MAP_API_KEY]) : '';
+                    update_option(self::GOOGLE_MAP_API_KEY, sanitize_text_field($key));
+                    return 'saved';
+                case 'refresh_config':
+                    return 'config_' . $this->updateConfig();
+                case 'clear_cache':
+                    $this->cache->clear();
+                    return 'cache_cleared';
+                case 'clear_logs':
+                    $this->logger->clear();
+                    return 'logs_cleared';
+                case 'debug_off':
+                    update_option(self::DEBUG_OPT_NAME, '');
+                    return 'debug_off';
+            }
+            return '';
+        }
+
+        /**
+         * Sends the logs as a file. Messages hold what visitors sent (Referer and other request
+         * headers), so they must never go out as HTML.
+         */
+        private function downloadLogs()
+        {
+            nocache_headers();
+            header('Content-Type: text/plain; charset=utf-8');
+            header('Content-Disposition: attachment; filename="myrealpage-logs-' . gmdate('Y-m-d') . '.txt"');
+            header('X-Content-Type-Options: nosniff');
+
+            $logs = $this->logger->getMessages();
+            if (!$logs) {
+                echo "No logs found\n";
+            }
+            foreach ($logs as $entry) {
+                echo "ENTRY: {$entry->id} {$entry->level} {$entry->created}\n{$entry->message}\n\n";
+            }
+            exit;
+        }
+
+        private function settingsUrl()
+        {
+            return admin_url('options-general.php?page=' . $this->pluginName);
+        }
+
+        /**
+         * Lets WordPress drop the notice from the address bar, so that a reload does not show it again.
+         */
+        public function removableQueryArgs($args)
+        {
+            $args[] = 'mrp_notice';
+            return $args;
+        }
+
+        /**
+         * Outputs the settings page.
          **/
         public function optionsPage()
         {
-            // check for options update
-            $field = 'mrp_submit_hidden';
-            if (isset($_POST[$field]) && $_POST[$field] == 'Y') {
-                update_option(self::DEBUG_OPT_NAME, $_POST[self::DEBUG_OPT_NAME]);
-                update_option(self::GOOGLE_MAP_API_KEY, $_POST[self::GOOGLE_MAP_API_KEY]);
-                $this->loadOptions();
-            }
-
-            // refresh remote config button pressed
-            $field = 'mrp_refresh_config';
-            if (isset($_POST[$field]) && $_POST[$field] == 'Y') {
-                // reload the remote configuration
-                $this->updateConfig();
-            }
-
-            // clear cache button pressed
-            $field = 'mrp_clear_cache';
-            if (isset($_POST[$field]) && $_POST[$field] == 'Y') {
-                $this->cache && $this->cache->clear();
-            }
-
-            // download current logs to file
-            $field = 'mrp_get_logs';
-            if (isset($_GET[$field]) && $_GET[$field] == 'Y') {
-                $logs = $this->logger->getMessages();
-                ob_start();
-                include(plugin_dir_path(__FILE__) . "/views/logs.php");
-                ob_end_flush();
-            }
-
-            // clear logs
-            $field = 'mrp_clear_logs';
-            if (isset($_POST[$field]) && $_POST[$field] == 'Y') {
-                $this->logger && $this->logger->clear();
-            }
-
-            // output current settings page
-            ob_start();
+            $notice = isset($_GET['mrp_notice']) && is_string($_GET['mrp_notice']) ? $_GET['mrp_notice'] : '';
+            $notice = isset($this->settingsNotices[$notice]) ? $this->settingsNotices[$notice] : null;
+            $settingsUrl = $this->settingsUrl();
+            $config = is_array($this->config) ? $this->config : array();
+            $cache = $this->cache->getCacheUsage();
+            $debug = get_option(self::DEBUG_OPT_NAME);
             include(plugin_dir_path(__FILE__) . "/views/settings.php");
-            ob_end_flush();
         }
 
         /**
@@ -1223,6 +1284,8 @@ if (!class_exists('MRPListing')) {
         /**
          * Performs remote fetch of config file, and subsequent updates. Written as a public function so it can be
          * called via WP's cron mechanism.
+         *
+         * @return string "updated", "current" (nothing newer) or "failed"
          */
         public function updateConfig()
         {
@@ -1240,7 +1303,7 @@ if (!class_exists('MRPListing')) {
                 if (json_last_error() != JSON_ERROR_NONE) {
                     //$this->logger->warn("Config JSON is invalid: " . self::CONFIG_LOCATION);
                     // error_log("Config JSON is invalid: " . self::CONFIG_LOCATION . " : " . json_last_error() );
-                    return;
+                    return "failed";
                 }
                 $config = $json;
                 //$config  = get_object_vars($json);
@@ -1251,13 +1314,13 @@ if (!class_exists('MRPListing')) {
                     $this->config = $config;
                     update_option(self::CONFIG_OPT_NAME, $content);
                     $this->logger->debug("Updating config from " . $current . " to " . $config["version"]);
+                    return "updated";
                 }
-                else {
-	                // error_log( "Config update skipped: version same or lower: " . $config["version"] );
-                }
-            } else {
-                $this->logger->warn("Could not update configuration from: " . self::CONFIG_LOCATION);
+                // error_log( "Config update skipped: version same or lower: " . $config["version"] );
+                return "current";
             }
+            $this->logger->warn("Could not update configuration from: " . self::CONFIG_LOCATION);
+            return "failed";
         }
     }
 
