@@ -2,3 +2,4 @@
 /package-lock.json export-ignore
 /mrp-blocks/package.json export-ignore
 /mrp-blocks/package-lock.json export-ignore
+/.github export-ignore
