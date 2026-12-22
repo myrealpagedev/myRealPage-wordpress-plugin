@@ -199,7 +199,10 @@ class InlineClient {
             }
             // error_log( "REDIRECT2: " . $location );
             $this->client->setResponseHeader("Location", $location);
+            return;
         }
+
+        $this->setInlineContent("body", AdminMessages::refused($status, $content, $this->context->getAccountId()));
     }
 
     private function isSecure() {

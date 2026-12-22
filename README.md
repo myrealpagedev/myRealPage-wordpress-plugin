@@ -45,6 +45,7 @@ This plugin puts myRealPage's IDX search and listings on a WordPress site. You c
 | --- | --- |
 | WordPress | 4.5 or later, installed at the root of your domain. It does not work from a subfolder. |
 | PHP | 5.4 or later |
+| Permalinks | Any setting except **Plain**, under **Settings > Permalinks**. |
 | Plugin uploads | On WordPress.com, check that your plan allows custom plugins. |
 | myRealPage account | A Listings subscription, which every myRealPage website includes. |
 | WordPress access | Ask [support@myrealpage.com](mailto:support@myrealpage.com) to turn on WordPress for your account. |
@@ -66,7 +67,7 @@ New versions then show up on your **Plugins** page like any other update.
 3. Choose your listings or a search form, and generate the shortcode.
 4. Press **Send to WordPress**, then publish the page.
 
-In the classic editor, press the myRealPage button in the toolbar, then copy the shortcode from the wizard into your page.
+In the classic editor, press the myRealPage button in the toolbar and follow the same steps from there.
 
 A shortcode looks like this:
 
@@ -86,7 +87,11 @@ A shortcode looks like this:
 <summary><b>Why are my listings not showing up?</b></summary>
 <br>
 
-Your account may be missing something. [Contact myRealPage](#help) and we will check it.
+Open the page while you are logged in to WordPress as an administrator. If myRealPage refused the request, the page tells you why.
+
+If the page is blank, go to **Settings > Permalinks** and choose any setting except **Plain**.
+
+Still nothing? [Contact myRealPage](#help) and we will check it.
 </details>
 
 <details>

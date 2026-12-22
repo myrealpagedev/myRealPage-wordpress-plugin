@@ -40,7 +40,7 @@ function browser( site ) {
 		location: { href: site + '/wp-admin/post-new.php' },
 		screen: { availHeight: 900 },
 		addEventListener: ( type, listener ) => type === 'message' && listeners.push( listener ),
-		open: url => ( win.opened = { url, closed: false, focus() {}, postMessage() {} } ),
+		open: url => ( win.opened = { url, closed: false, focus() {}, received: [], postMessage( data ) { this.received.push( data ); } } ),
 		setInterval: run => timers.set( timers.size + 1, run ).size,
 		clearInterval: id => timers.delete( id ),
 		clearTimeout: id => timers.delete( id ),
@@ -101,6 +101,12 @@ for ( const [ editor, open ] of Object.entries( { 'block editor': block, 'classi
 	test( `${ editor }: the button opens the wizard`, () => {
 		assert.ok( open( SITE ).win.opened.url.startsWith( WIZARD + '/' ) );
 		assert.ok( open( LOCAL_SITE ).win.opened.url.startsWith( LOCAL_WIZARD + '/' ) );
+	} );
+
+	test( `${ editor }: the wizard is told that it can send, in the words it knows`, () => {
+		const page = open( SITE );
+		page.tick();
+		assert.deepStrictEqual( page.win.opened.received, [ '[mwp-ping]' ] );
 	} );
 
 	test( `${ editor }: a shortcode from the wizard is used`, () => {

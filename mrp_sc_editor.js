@@ -10,9 +10,10 @@ function mrp_sc_optimalHeight()
    return h;
 }
 
+// The wizard offers "Send to WordPress" once it gets this.
 function startPing( win ) {
 	window.setInterval( function() {
-		win.postMessage( '[mrp_wordpress_plugin ready]', '*' );
+		win.postMessage( '[mwp-ping]', '*' );
 	}, 1000 );
 }
 

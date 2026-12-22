@@ -111,6 +111,7 @@ if (!class_exists('MRPListing')) {
         private function loadRequired()
         {
             $files = array(
+                "lib/AdminMessages.php",
                 "lib/ClientIp.php",
                 "lib/Context.php",
                 "lib/CookieFilter.php",
@@ -233,6 +234,7 @@ if (!class_exists('MRPListing')) {
 
             // dd admin/options menu
             add_action('admin_menu', array(&$this, 'addMenu'));
+            add_action('admin_notices', array(&$this, 'permalinksNotice'));
             // buttons for MRP shortcode in the editor
             add_action('edit_form_advanced', array(&$this, 'addHTMLButton'));
             add_action('edit_page_form', array(&$this, 'addHTMLButton'));
@@ -287,6 +289,12 @@ if (!class_exists('MRPListing')) {
         {
             $page = add_options_page('myRealPage Listings', 'myRealPage Plugin', 'manage_options', __FILE__, array(&$this, 'optionsPage'));
             add_action('load-' . $page, array(&$this, 'settingsPageLoad'));
+        }
+
+        public function permalinksNotice()
+        {
+            $screen = get_current_screen();
+            echo \MRPIDX\AdminMessages::permalinks($screen ? $screen->id : '');
         }
 
         /**

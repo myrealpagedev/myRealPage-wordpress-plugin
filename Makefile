@@ -23,6 +23,7 @@ package:
 
 
 test:
+	php tests/AdminMessagesTest.php
 	php tests/ClientIpTest.php
 	php tests/RequestSourceTest.php
 	php tests/SettingsViewTest.php
