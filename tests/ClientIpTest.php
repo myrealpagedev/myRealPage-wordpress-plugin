@@ -26,6 +26,12 @@ $cases = array(
     'garbage X-Real-IP' => array( array( 'REMOTE_ADDR' => '127.0.0.1', 'HTTP_X_FORWARDED_FOR' => "$visitor, 127.0.0.1", 'HTTP_X_REAL_IP' => 'junk' ), '127.0.0.1' ),
     'untrusted REMOTE_ADDR' => array( array( 'REMOTE_ADDR' => $spoof, 'HTTP_X_FORWARDED_FOR' => "$visitor, 127.0.0.1", 'HTTP_X_REAL_IP' => $visitor ), $spoof ),
 
+    // entries right of X-Real-IP only have to be trusted proxies; they do not say the visitor came through Cloudflare
+    'forged Cloudflare hop after own address' => array( array( 'REMOTE_ADDR' => '127.0.0.1', 'HTTP_X_FORWARDED_FOR' => "$visitor, 172.64.1.1", 'HTTP_X_REAL_IP' => $visitor, 'HTTP_CF_CONNECTING_IP' => $spoof ), $visitor ),
+    'forged Cloudflare hop, then varnish' => array( array( 'REMOTE_ADDR' => '127.0.0.1', 'HTTP_X_FORWARDED_FOR' => "$visitor, 172.64.1.1, 127.0.0.1", 'HTTP_X_REAL_IP' => $visitor, 'HTTP_CF_CONNECTING_IP' => $spoof ), $visitor ),
+    'cloudflare, nginx, varnish' => array( array( 'REMOTE_ADDR' => '127.0.0.1', 'HTTP_X_FORWARDED_FOR' => "$visitor, 172.64.1.1, 127.0.0.1", 'HTTP_X_REAL_IP' => '172.64.1.1', 'HTTP_CF_CONNECTING_IP' => $visitor ), $visitor ),
+    'cloudflare, nginx passing on its visitor' => array( array( 'REMOTE_ADDR' => '127.0.0.1', 'HTTP_X_FORWARDED_FOR' => "$visitor, 172.64.1.1", 'HTTP_X_REAL_IP' => $visitor, 'HTTP_CF_CONNECTING_IP' => $visitor ), $visitor ),
+
     // unchanged behaviour
     'one proxy setting both' => array( array( 'REMOTE_ADDR' => '127.0.0.1', 'HTTP_X_FORWARDED_FOR' => $visitor, 'HTTP_X_REAL_IP' => $visitor ), $visitor ),
     'X-Real-IP only' => array( array( 'REMOTE_ADDR' => '127.0.0.1', 'HTTP_X_REAL_IP' => $visitor ), $visitor ),

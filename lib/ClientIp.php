@@ -104,7 +104,9 @@ class ClientIp {
                 break;
             }
             if( $hop === $realIp ) {
-                return $hops;
+                // without the entries after it: a visitor may have sent those, and one of
+                // Cloudflare's addresses there would make CF-Connecting-IP believed
+                return array_slice( $hops, 0, $i + 1 );
             }
             if( !self::inRanges( $hop, $ranges ) ) {
                 break;
