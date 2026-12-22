@@ -45,18 +45,7 @@ class Proxy {
         if( isset( $_SERVER['HTTP_REFERER'] ) ) {
             $this->defaultHeaders[] = 'Referer: ' . $_SERVER['HTTP_REFERER'];
         }
-        // the browser's own account of the request, for the server's cross-site request checks.
-        // Origin goes only with Sec-Fetch-Site: alone (an http site, Safari before 16.4) the server
-        // compares it with its own host, and the WordPress site's origin never matches
-        if( isset( $_SERVER['HTTP_SEC_FETCH_SITE'] ) ) {
-            $this->defaultHeaders[] = 'Sec-Fetch-Site: ' . $_SERVER['HTTP_SEC_FETCH_SITE'];
-            if( isset( $_SERVER['HTTP_SEC_FETCH_MODE'] ) ) {
-                $this->defaultHeaders[] = 'Sec-Fetch-Mode: ' . $_SERVER['HTTP_SEC_FETCH_MODE'];
-            }
-            if( isset( $_SERVER['HTTP_ORIGIN'] ) ) {
-                $this->defaultHeaders[] = 'Origin: ' . $_SERVER['HTTP_ORIGIN'];
-            }
-        }
+        $this->defaultHeaders = array_merge( $this->defaultHeaders, RequestSource::headers() );
     }
 
     private function isSecure() {

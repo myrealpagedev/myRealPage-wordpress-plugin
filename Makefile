@@ -26,3 +26,4 @@ package:
 
 test:
 	php tests/ClientIpTest.php
+	php tests/RequestSourceTest.php

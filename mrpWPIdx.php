@@ -109,6 +109,7 @@ if (!class_exists('MRPListing')) {
                 "lib/InlineClient.php",
                 "lib/Logger.php",
                 "lib/Proxy.php",
+                "lib/RequestSource.php",
                 "lib/Response.php"
             );
             foreach ($files as $file) {
