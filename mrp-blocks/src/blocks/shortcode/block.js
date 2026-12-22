@@ -9,15 +9,44 @@
 import Cookies from 'js-cookies';
 
 import Icon from '../../components/icon.js';
-import { Button } from '@wordpress/components';
+import logo from '../../components/logo.png';
 
-//  Import CSS.
-import './editor.scss';
-import './style.scss';
-
+const { Button } = wp.components;
 const { RawHTML } = wp.element;
 const { __ } = wp.i18n; // Import __() from wp.i18n
 const { registerBlockType } = wp.blocks; // Import registerBlockType() from wp.blocks
+
+// Inline, because newer editors draw blocks in a separate frame, with the theme's styles.
+const CARD = {
+	// WordPress draws its buttons and focus rings in these: the logo's black
+	'--wp-admin-theme-color': '#231f20',
+	'--wp-admin-theme-color-darker-10': '#000',
+	'--wp-admin-theme-color-darker-20': '#000',
+	boxSizing: 'border-box',
+	padding: '20px 24px 24px',
+	border: '1px solid #ddd',
+	borderTop: '4px solid #44aabb',
+	borderRadius: 4,
+	boxShadow: '0 1px 3px rgba(0, 0, 0, .08)',
+	background: '#fff',
+	color: '#1e1e1e',
+	fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", sans-serif',
+	fontSize: 13,
+	lineHeight: 1.5,
+};
+const FIELD = {
+	display: 'block',
+	boxSizing: 'border-box',
+	width: '100%',
+	margin: '6px 0 0',
+	padding: '10px 12px',
+	border: '1px solid #949494',
+	borderRadius: 4,
+	background: '#f9f9f9',
+	color: '#1e1e1e',
+	font: '13px/1.6 Menlo, Consolas, Monaco, monospace',
+	resize: 'vertical',
+};
 
 /**
  * Register: aa Gutenberg Block.
@@ -164,7 +193,8 @@ registerBlockType( 'cgb/mrp-shortcode-block', {
 		window.addEventListener( 'message', receiveMessage, false );
 
 		function receiveMessage( event ) {
-			if ( ! event.data ) {
+			// any website can post to a window it opened: only the wizard is listened to
+			if ( event.origin !== baseURL || ! event.data ) {
 				return;
 			}
 
@@ -186,13 +216,24 @@ registerBlockType( 'cgb/mrp-shortcode-block', {
 
 		return (
 			<div className={ props.className }>
-				<Button isDefault onClick={ mrpOpenSC }>
-					Retrieve myRealPage Shortcode
-				</Button>
-				<br />
-				<b>Shortcode:</b>
-				<br />
-				<textarea rows="4" cols="50" onChange={ ( event ) => updateContent( event.target.value ) } value={ shortcode } />
+				<div style={ CARD }>
+					<div style={ { display: 'flex', flexWrap: 'wrap', gap: 12 } }>
+						<img src={ logo } alt="myRealPage" style={ { display: 'block', width: 146, height: 40, margin: 0 } } />
+						<span style={ { padding: '0 0 12px 12px', borderLeft: '1px solid #ddd', fontSize: 16, fontWeight: 600, lineHeight: '28px' } }>
+							{ __( 'IDX Listings' ) }
+						</span>
+					</div>
+					<p style={ { margin: '16px 0', fontSize: 13 } }>
+						{ __( 'Choose what to show on this page, or paste a shortcode below.' ) }
+					</p>
+					<Button isPrimary variant="primary" onClick={ mrpOpenSC }>
+						{ __( 'Retrieve Shortcode' ) }
+					</Button>
+					<label style={ { display: 'block', marginTop: 18, fontSize: 13, fontWeight: 600 } }>
+						{ __( 'Shortcode' ) }
+						<textarea rows="3" style={ FIELD } onChange={ ( event ) => updateContent( event.target.value ) } value={ shortcode } />
+					</label>
+				</div>
 			</div>
 		);
 	},

@@ -6,7 +6,7 @@
  * for that block here as well.
  *
  * All blocks should be included here since this is the file that
- * Webpack is compiling as the input file.
+ * esbuild is compiling as the input file.
  */
 
 import './blocks/shortcode/block.js';

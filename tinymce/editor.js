@@ -3,7 +3,8 @@
 	tinymce.PluginManager.requireLangPack('mrplisting');
 
 	function receiveMessage( event ) {
-		if ( ! event.data ) {
+		// any website can post to a window it opened: only the wizard is listened to
+		if ( event.origin !== mrp_sc_wizard() || ! event.data ) {
 			return;
 		}
 

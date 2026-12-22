@@ -1,1 +1,4 @@
 /tests export-ignore
+/package-lock.json export-ignore
+/mrp-blocks/package.json export-ignore
+/mrp-blocks/package-lock.json export-ignore

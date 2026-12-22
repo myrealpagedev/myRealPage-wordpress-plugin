@@ -272,7 +272,7 @@ if (!class_exists('MRPListing')) {
         }
 
         public function adminScripts() {
-	        wp_register_script('mrp-sc-editor', plugins_url('mrp_sc_editor.js?v1', __FILE__), array('jquery'), '1.0.12');
+	        wp_register_script('mrp-sc-editor', plugins_url('mrp_sc_editor.js', __FILE__), array('jquery'), MRPIDX_PLUGIN_VERSION);
         }
 
         public function bodyClass( $classes ) {
@@ -344,7 +344,7 @@ if (!class_exists('MRPListing')) {
 
         public function addTinyMCEPlugin($plugins)
         {
-            $plugins['mrplisting'] = plugins_url('/tinymce/editor.js', __FILE__);
+            $plugins['mrplisting'] = add_query_arg('ver', MRPIDX_PLUGIN_VERSION, plugins_url('/tinymce/editor.js', __FILE__));
             return $plugins;
         }
 

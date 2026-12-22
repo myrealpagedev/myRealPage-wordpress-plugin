@@ -1,13 +1,11 @@
 default: build
 
 setup:
-	#yarn global add cgb-scripts
-	#npm install -g cgb-scripts
-	cd mrp-blocks && npm install
+	cd mrp-blocks && npm ci --ignore-scripts
 
 clean:
 	rm -f mrp-wordpress-plugin.zip
-	rm -Rf mrp-blocks/dist
+	rm -f mrp-blocks/dist/blocks.build.js
 
 development:
 	cd mrp-blocks && \
@@ -28,3 +26,4 @@ test:
 	php tests/ClientIpTest.php
 	php tests/RequestSourceTest.php
 	php tests/SettingsViewTest.php
+	node --test tests/ShortcodeMessagesTest.js

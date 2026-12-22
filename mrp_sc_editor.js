@@ -16,14 +16,19 @@ function startPing( win ) {
 	}, 1000 );
 }
 
+// Where the shortcode wizard is. tinymce/editor.js takes messages from this address only.
+function mrp_sc_wizard()
+{
+	if ( window.location.href.startsWith( 'http://192.' ) || window.location.href.startsWith( 'http://localhost' ) ) {
+		return 'http://localhost:8080';
+	}
+	return 'https://private-office.myrealpage.com';
+}
+
 function mrp_openSC()
 {
 
-	var privateOfficeUrl = 'https://private-office.myrealpage.com/wps/rest/auth/sc';
-
-	if ( window.location.href.startsWith( 'http://192.' ) || window.location.href.startsWith( 'http://localhost' ) ) {
-		privateOfficeUrl = 'http://localhost:8080/wps/rest/auth/sc';
-	}
+	var privateOfficeUrl = mrp_sc_wizard() + '/wps/rest/auth/sc';
 
    var win = window.open( privateOfficeUrl, "mrp_shorcodes_wizard", "scrollbars=1,width=1024,height=" + mrp_sc_optimalHeight() );
    if( !win ) {

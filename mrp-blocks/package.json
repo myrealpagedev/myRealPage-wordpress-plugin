@@ -3,15 +3,13 @@
   "version": "1.0.0",
   "private": true,
   "scripts": {
-    "start": "cgb-scripts start",
-    "build": "cgb-scripts build",
-    "eject": "cgb-scripts eject"
+    "start": "npm run build -- --watch",
+    "build": "esbuild src/blocks.js --bundle --minify --target=es2015 --loader:.js=jsx --loader:.png=dataurl --jsx-factory=wp.element.createElement --outfile=dist/blocks.build.js"
   },
   "dependencies": {
-    "cgb-scripts": "1.23.1",
-    "js-cookies": "^1.0.4"
+    "js-cookies": "1.0.4"
   },
   "devDependencies": {
-    "mem": ">=4.0.0"
+    "esbuild": "0.28.2"
   }
 }
